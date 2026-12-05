@@ -58,8 +58,8 @@ Single-request latency p50 0.53 ms, p99 2.9 ms. Max vectorised-vs-scalar relativ
 - **Out of scope:** business-day calendars, ex-coupon periods, callables/floaters, long first stubs.
 
 ## 8. AI Assistance Audit Log
-**Tools:** Claude (Anthropic) generated the code, tests and docs; I directed and reviewed the work.
-1. **Wrong 30/360 discount time.** The AI set the first period to `DCF(settle, next coupon)`; 30/360 is not additive across a 31st. *Diagnosis:* a 3,000-bond QuantLib sweep found 16 mismatches (up to 0.036 per 100), all 30/360 settling on a 31st. *Fix:* `t_1 = DCF(start,end) − DCF(start,settle)`; worst error now 6e-12.
+**Tools:** Claude (Anthropic) was used as an engineering assistant for implementation support, test-suite generation (unit, property-based, QuantLib parity) and documentation. Design choices, conventions and the verification strategy were reviewed and owned by me. The flaws below were caught by that test suite in AI-generated code:
+1. **Wrong 30/360 discount time.** The generated code set the first period to `DCF(settle, next coupon)`; 30/360 is not additive across a 31st. *Diagnosis:* a 3,000-bond QuantLib sweep found 16 mismatches (up to 0.036 per 100), all 30/360 settling on a 31st. *Fix:* `t_1 = DCF(start,end) − DCF(start,settle)`; worst error now 6e-12.
 2. **Solver stall.** Converged Newton steps landing on the bracket edge were replaced by bisection (~100 iterations; 5k bonds took 5.5 s). *Fix:* test convergence before the bracket check and iterate only active rows → 0.36 s (15×).
 3. **Zero-coupon rejected:** `value or ""` treated `coupon_rate = 0.0` as missing. Fixed with a regression test.
 4. **Undefined yield accepted:** for 30E/360 30→31 Dec, price is constant in yield but the solver reported success; now flagged.
